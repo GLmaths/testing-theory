@@ -65,17 +65,17 @@ Class BarInduction : Prop :=
 (** ****** Classical logic implies bar induction
 
    Classical logic is taken here as informative excluded middle: every
-   proposition is decidable ([ExcludedMiddle]).
+   proposition is decidable ([ExcludedMiddleInformative]).
 
    With the standard library's axioms, an instance of [BarInduction] is
-   [@classical_bar_induction ClassicalDescription.excluded_middle_informative]. *)
-Class ExcludedMiddle := excluded_middle : ∀ P : Prop, Decision P.
+   [@classical_bar_induction ClassicalDescription.excluded_middle_informative_informative]. *)
+Class ExcludedMiddleInformative := excluded_middle_informative : ∀ P : Prop, Decision P.
 
-Lemma xm_dne `{ExcludedMiddle} (A : Prop) : ¬ ¬ A → A.
-Proof. destruct (excluded_middle A); tauto. Qed.
+Lemma xm_dne `{ExcludedMiddleInformative} (A : Prop) : ¬ ¬ A → A.
+Proof. destruct (excluded_middle_informative A); tauto. Qed.
 
 Section actual_bar_induction.
-  Context {xm : ExcludedMiddle}.
+  Context {xm : ExcludedMiddleInformative}.
   Variable P: list positive -> Prop.
   Variable Q: list positive -> Prop.
 
@@ -113,7 +113,7 @@ Section actual_bar_induction.
 
   (* The first [a] in the enumeration of [positive], found by search. *)
   Definition not_exists_set p: ¬ Q p → { a | ¬ Q (p ++ [a]) } := λ Hn,
-    choice (λ a, ¬ Q (p ++ [a])) (H0 := λ a, excluded_middle _) (not_exists _ Hn).
+    choice (λ a, ¬ Q (p ++ [a])) (H0 := λ a, excluded_middle_informative _) (not_exists _ Hn).
 
   Lemma nP_implies_nQ : ∀ p, (¬ Q p) → (¬ P p).
   Proof. intros p. apply contrapositive. apply P_implies_Q. Qed.
@@ -136,7 +136,7 @@ Section actual_bar_induction.
 End actual_bar_induction.
 
 (** Classical logic implies bar induction, with no axiom. *)
-Lemma classical_bar_induction `{ExcludedMiddle} : BarInduction.
+Lemma classical_bar_induction `{ExcludedMiddleInformative} : BarInduction.
 Proof. intros P Q. exact (actual_bar_induction P Q). Qed.
 
 Class SurCountable A := {
