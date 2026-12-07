@@ -69,7 +69,7 @@ Section preorder.
 
   (** *** Characterisation on FW for the extensional must preorder *)
 
-  Theorem equivalence_fw_bhv_acc_ctx (p : P) (q : Q) :
+  Theorem equivalence_fw_bhv_acc_ctx {bi : BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> p ≼ₐₛ q.
   Proof.
     rewrite pre_extensional_eq. eapply equivalence_fw_acc_set_and_must_i.
@@ -103,7 +103,7 @@ Section preorder.
   (** ---- *)
 
   (** *** Characterisation on toFW(Lⁿ) for the extensional must preorder *)
-  Theorem equivalence_bhv_acc_ctx (p : P) (q : Q) :
+  Theorem equivalence_bhv_acc_ctx {bi : BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> (p, ∅) ≼ₐₛ (q, ∅).
   Proof.
     rewrite pre_extensional_eq. apply equivalence_acc_set_and_must_i.
