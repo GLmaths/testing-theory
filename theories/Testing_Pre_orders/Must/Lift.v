@@ -326,7 +326,7 @@ Proof.
   revert p e e' m2.
   induction m1 using gmultiset_ind; intros p e e' m2 hmo hm.
   - inversion hmo; subst.
-    rewrite gmultiset_disj_union_left_id in hm.
+    rewrite (gmultiset_disj_union_left_id m2) in hm.
     symmetry in eq. eapply must_eq_client; eauto.
     multiset_solver.
   - assert (non_blocking x) as nb.
@@ -351,7 +351,7 @@ Proof.
   intro hwo. revert p m2.
   dependent induction hwo; intros q m2 hm.
   rename p into e, q into p.
-  - rewrite gmultiset_disj_union_left_id. eapply must_eq_client; eauto.
+  - rewrite (gmultiset_disj_union_left_id m2). eapply must_eq_client; eauto.
   - assert ((q, {[+ η +]} ⊎ m2) must_pass p2).
     -- dependent induction hm; subst. 
       + eapply m_now. exact (outcome_preserved_by_lts_non_blocking_action _ _ _ H2 H3 H10).
@@ -371,7 +371,7 @@ Lemma nf_must_fw
 Proof.
   intros. split; intro hm.
   - eapply nf_must_fw_l; eauto. now rewrite gmultiset_disj_union_right_id.
-  - rewrite <- gmultiset_disj_union_right_id. eapply nf_must_fw_r; eassumption.
+  - rewrite <- (gmultiset_disj_union_right_id m). eapply nf_must_fw_r; eassumption.
 Qed.
 
 Lemma must_to_must_fw
@@ -426,35 +426,35 @@ Proof.
     + intros e0 l0.
       edestruct (woutpout_preserves_mu hmo l0) as (e1 & t & l & hwo1 & heq1).
       eapply must_eq_client. symmetry. eassumption.
-      rewrite <- gmultiset_disj_union_right_id.
+      rewrite <- (gmultiset_disj_union_right_id m).
       eapply nf_must_fw_r. eassumption.
       destruct (lts_oba_mo_strip e1) as (e2 & hwo2).
       eapply nf_must_fw_l. eapply hwo2.
-      rewrite gmultiset_disj_union_right_id.
+      rewrite (gmultiset_disj_union_right_id (lts_oba_mo e1)).
       eapply Het; eauto with mdb.
     + intros (p', m') e0 μ1 μ2 duo l1 l2.
       destruct (decide (non_blocking μ2)) as [ nb | not_nb]; simpl in *.
       ++ rename μ2 into η. subst. inversion l1; subst.
-         +++ rewrite <- gmultiset_disj_union_right_id.
+         +++ rewrite <- (gmultiset_disj_union_right_id (lts_oba_mo e)).
              edestruct (woutpout_preserves_mu hmo l2) as (e3 & t & l3 & hwo1 & heq1).
              eapply must_eq_client. symmetry. eassumption.
              eapply nf_must_fw_r. eassumption.
              destruct (lts_oba_mo_strip e3) as (e3' & hwo3').
              eapply nf_must_fw_l. eapply hwo3'.
-             rewrite gmultiset_disj_union_right_id.
+             rewrite (gmultiset_disj_union_right_id (lts_oba_mo e3)).
              eapply Hcom; eauto with mdb.
          +++ exfalso. subst.
              generalize (lts_performs_spec2 e' _ (exist _ e0 l2)).
              eapply lts_oba_mo_strip_refuses; eauto.
        ++ destruct (decide (non_blocking μ1)) as [ nb1 | not_nb1];  simpl in *.
           +++ inversion l1; subst.
-              ++++ rewrite <- gmultiset_disj_union_right_id.
+              ++++ rewrite <- (gmultiset_disj_union_right_id (lts_oba_mo e)).
                    edestruct (woutpout_preserves_mu hmo l2) as (e3 & t & l3 & hwo1 & heq1).
                    eapply must_eq_client. symmetry. eassumption.
                    eapply nf_must_fw_r. eassumption.
                    destruct (lts_oba_mo_strip e3) as (e3' & hwo3').
                    eapply nf_must_fw_l. eapply hwo3'.
-                   rewrite gmultiset_disj_union_right_id.
+                   rewrite (gmultiset_disj_union_right_id (lts_oba_mo e3)).
                    eapply Hcom; eauto with mdb.
               ++++ eapply non_blocking_action_in_ms in nb1 as eq; eauto; subst.
                    assert (mem : μ1 ∈ lts_oba_mo e).
@@ -468,14 +468,14 @@ Proof.
                    symmetry in duo.
                    destruct (feedback nb'' duo l'' le2) as (t & hlt & heqt).
                    eapply must_eq_client. eassumption.
-                   rewrite <- gmultiset_disj_union_right_id.
+                   rewrite <- (gmultiset_disj_union_right_id m').
                    eapply must_eq_client. symmetry. eassumption.
                    eapply nf_must_fw_r. eassumption.
                    eapply must_eq_client. eassumption.
                    edestruct (strip_eq hwoe2 t heqt) as (w & wmo & weq).
                    edestruct (lts_oba_mo_strip t) as (x & hwot).
                    eapply nf_must_fw_l. eassumption.
-                   rewrite gmultiset_disj_union_right_id.
+                   rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)).
                    eapply Het. eassumption. reflexivity. eassumption.
         +++ inversion l1; subst.
             ++++ assert (e ⟿{lts_oba_mo e} e') as hmo'; eauto.

@@ -92,7 +92,7 @@ Section eq_contextual.
   (* ---- *)
 
   (* ** The co-inductive acceptance set characterisation on FW is equivalent to the extensional must preorder *)
-  Theorem equivalence_fw_co_inductive_acc_set_and_must (p : P) (q : Q) :
+  Theorem equivalence_fw_co_inductive_acc_set_and_must {bi : Bar.BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> ({[ p ]} : gset P) ᶜᵒ≼ₐₛ ({[ q ]} : gset Q).
   Proof.
     rewrite pre_extensional_eq. eapply equivalence_fw_co_inductive_acc_set_and_must_i.
@@ -123,7 +123,7 @@ Section eq_contextual.
   (* ---- *)
 
   (* ** The co_inductive_acc_set characterisation on toFW is equivalent to the extensional must preorder *)
-  Theorem equivalence_co_inductive_acc_set_and_must (p : P) (q : Q) :
+  Theorem equivalence_co_inductive_acc_set_and_must {bi : Bar.BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> ({[ (p, ∅) ]} : gset (P * MO A)) ᶜᵒ≼ₐₛ ({[ (q, ∅) ]}  : gset (Q * MO A)).
   Proof.
     rewrite pre_extensional_eq. apply equivalence_co_inductive_acc_set_and_must_i.

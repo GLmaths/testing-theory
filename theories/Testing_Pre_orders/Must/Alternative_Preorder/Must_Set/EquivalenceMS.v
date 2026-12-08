@@ -382,7 +382,7 @@ Section must_set_preorder.
   Context `{!gLtsObaFW P A} `{!gLtsObaFW Q A} `{!gLtsObaFB T A}.
 
   (** *** The must-set refinement on FWⁿ is equivalent to the extensional must preorder *)
-  Corollary equivalence_fw_must_set_and_must_e (p : P) (q : Q) :
+  Corollary equivalence_fw_must_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
     p ≾ₘₛ q <-> pre_extensional outcome p q.
   Proof.
     erewrite equivalence_fw_bhv_acc_ctx.
@@ -423,7 +423,7 @@ Section must_set_preorder.
   (** ---- *)
 
   (** ** The must-set refinement on toFW(Lⁿ) is equivalent to the extensional must preorder *)
-  Corollary equivalence_must_set_and_must_e (p : P) (q : Q) :
+  Corollary equivalence_must_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> (p, ∅) ≾ₘₛ (q, ∅).
   Proof.
     rewrite pre_extensional_eq. apply equivalence_must_set_and_must_i.

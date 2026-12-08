@@ -31,8 +31,12 @@ From TestingTheory Require Import gLts StateTransitionSystems.
 
 From stdpp Require Import base countable gmap list.
 
-(** ****** For proving that Bar-induction is admissible *)
-From Stdlib.Logic Require ClassicalEpsilon.
+(** ****** Bar induction as a hypothesis, not an axiom
+
+   Bar induction is stated below as the proposition [BarInduction], and the
+   theorems that rely on it take it as a hypothesis. We do not assume it:
+   [classical_bar_induction] proves, without any axiom, that classical logic
+   implies it. *)
 
 CoInductive infinite_stream A: Type :=
    | S_Step : A -> infinite_stream A -> infinite_stream A.
@@ -46,7 +50,32 @@ Fixpoint take {A} n (π : infinite_stream A) :=
 Definition inf_first {A} (π: infinite_stream A) := match π with S_Step _ x _ => x end.
 Definition inf_tail {A} (π: infinite_stream A) := match π with S_Step _ _ π => π end.
 
+(** Decidable bar induction on sequences of [positive]. Suppose every
+    infinite sequence has a finite prefix in the decidable set [P], [P] is
+    included in [Q], and [Q] holds for [p] whenever it holds for every
+    one-step extension of [p]. Then [Q] holds for the empty sequence. *)
+Class BarInduction : Prop :=
+  bar_induction_principle : ∀ P Q : list positive → Prop,
+    (∀ p, P p ∨ ¬ P p) →
+    (∀ π, ∃ n, P (take n π)) →
+    (∀ p, P p → Q p) →
+    (∀ p, (∀ a, Q (p ++ [a])) → Q p) →
+    Q [].
+
+(** ****** Classical logic implies bar induction
+
+   Classical logic is taken here as informative excluded middle: every
+   proposition is decidable ([ExcludedMiddleInformative]).
+
+   With the standard library's axioms, an instance of [BarInduction] is
+   [@classical_bar_induction ClassicalDescription.excluded_middle_informative_informative]. *)
+Class ExcludedMiddleInformative := excluded_middle_informative : ∀ P : Prop, Decision P.
+
+Lemma xm_dne `{ExcludedMiddleInformative} (A : Prop) : ¬ ¬ A → A.
+Proof. destruct (excluded_middle_informative A); tauto. Qed.
+
 Section actual_bar_induction.
+  Context {xm : ExcludedMiddleInformative}.
   Variable P: list positive -> Prop.
   Variable Q: list positive -> Prop.
 
@@ -77,16 +106,14 @@ Section actual_bar_induction.
 
   Lemma not_exists p: ¬ Q p → ∃ a, ¬ Q (p ++ [a]).
   Proof.
-    Import ClassicalEpsilon.
-    intros Hn.
-    pose proof (Q_hereditary p) as Hh.
-    apply contrapositive in Hh; last assumption.
-    apply not_all_ex_not in Hh.
-    exact Hh.
+    intros Hn. apply xm_dne. intros Hno.
+    apply Hn, Q_hereditary. intros a.
+    apply xm_dne. intros HnQ. apply Hno. by exists a.
   Qed.
 
+  (* The first [a] in the enumeration of [positive], found by search. *)
   Definition not_exists_set p: ¬ Q p → { a | ¬ Q (p ++ [a]) } := λ Hn,
-    exist _ _ (epsilon_spec (inhabits xH) _ (not_exists _ Hn)).
+    choice (λ a, ¬ Q (p ++ [a])) (H0 := λ a, excluded_middle_informative _) (not_exists _ Hn).
 
   Lemma nP_implies_nQ : ∀ p, (¬ Q p) → (¬ P p).
   Proof. intros p. apply contrapositive. apply P_implies_Q. Qed.
@@ -97,28 +124,20 @@ Section actual_bar_induction.
     let ρ := build_path (p ++ [(`ce)]) (proj2_sig ce) in
     CONS p (`ce) ρ here.
 
-  (* We prove the principle of Bar induction using the classical axiom of
-  Classical Epsilon to be sure that the Bar-induction principle we are using is
-  admissible wrt to Coq's logic. Classical expsilon states that if [∃ x, P x]
-  then we can choose a witness using a choice function [ϵ]. If [H] is a proof of
-  [∃ x, P x], we know that [P (ϵ H)].
-
-  It implies excluded middle, since [A ∨ ¬ A] is equivalent to [∃ (b:bool), if b
-  then A else ¬ A]. Hence the Coq standard library reexports [classical] from
-  [ClassicalEpsilon], hence there are two axioms used in the theorem below:
-  constructive_indefinite_description and classical
-   *)
-   
+  (* If [Q []] fails, [build_path] follows children where [Q] fails and
+     yields an infinite path that never meets [P], against [eventually_P]. *)
   Theorem actual_bar_induction: Q [].
-  Proof using eventually_P Q_hereditary P_is_decidable P_implies_Q P.
-    Import ClassicalEpsilon.
-    destruct (excluded_middle_informative (Q [])) as [|Hn]; first assumption. exfalso.
+  Proof using xm eventually_P Q_hereditary P_is_decidable P_implies_Q P.
+    apply xm_dne. intros Hn.
     apply build_path in Hn as ρ.
     destruct (eventually_P (C_to_stream _ ρ)).
     eapply (C_counterexample []). by list_simplifier.
   Qed.
 End actual_bar_induction.
-(* Print Assumptions actual_bar_induction. *)
+
+(** Classical logic implies bar induction, with no axiom. *)
+Lemma classical_bar_induction `{ExcludedMiddleInformative} : BarInduction.
+Proof. intros P Q. exact (actual_bar_induction P Q). Qed.
 
 Class SurCountable A := {
     surdecode: positive -> A;
@@ -235,6 +254,7 @@ Section sts_bar_induction.
       destruct (decode_from_snoc_surjective _ _ _ _ Heq) as [n' ?]. exists n'. by subst.
   Qed.
 
+  Context {bi : BarInduction}.
   Variable P: finexec -> Prop.
   Variable Q: finexec -> Prop.
 
@@ -250,7 +270,7 @@ Section sts_bar_induction.
   Theorem bar_induction: Q FinExNil.
   Proof.
     cut (Q' []); try easy.
-    eapply (actual_bar_induction P' Q').
+    eapply (bar_induction_principle P' Q').
     - intros p. apply P_is_decidable.
     - intros π. pose proof (eventually_P (decode_choice_seq π)) as [n ?].
       exists n. unfold P'. by rewrite <-take_decode_commutes.
@@ -457,6 +477,7 @@ End barred_sts.
 Section bar_helper.
   Context `{Hsts: Sts A, @CompleteCountableSts A Hsts}.
   Context `{@Bar A Hsts}.
+  Context {bi : BarInduction}.
 
   Definition P start (p: finexec) :=
     match fex_cons start p with
@@ -481,7 +502,7 @@ Section bar_helper.
     intros Hconv.
     cut (Q x FinExNil).
     { by unfold Q. }
-    apply (@bar_induction _ _ _ (P x) (Q x)).
+    apply (@bar_induction _ _ _ _ (P x) (Q x)).
     - intros q. unfold P. destruct (fex_cons x q); [|by auto].
       destruct (fex_last f) as [a|]; [|by right; auto]. destruct (bar_decidable a); eauto.
     - intros η. unfold P. destruct (decide (sts_step x (η.(iex_start)))) as [Hstep|Hstep];
@@ -518,6 +539,8 @@ End bar_helper.
 Section bar_int_ext.
   Context `{Hsts: Sts A, @CountableSts A Hsts}.
   Context `{@Bar A Hsts}.
+  (* Only [extensional_implies_intensional] uses it. *)
+  Context {bi : BarInduction}.
 
   Theorem intensional_implies_extensional x:
      intensional_pred x → extensional_pred x.

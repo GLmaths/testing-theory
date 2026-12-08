@@ -98,6 +98,7 @@ From TestingTheory Require Import ActTau gLts Bisimulation Lts_OBA Lts_FW Lts_OB
     `{gLtsP : @gLts P A H, !CountablegLts P A,
       gLtsT : !gLtsEq T H, !CountablegLts T A , !Testing_Predicate outcome _}
     `{!Prop_of_Inter P T A A dual}
+    {bi : BarInduction}
     (p : P) (t : T) :
     must_extensional outcome p t <-> must_sts outcome p t.
   Proof.
@@ -128,7 +129,7 @@ Section preorder.
 
   Notation "p ⊑ₘᵤₛₜ q" := (pre_extensional outcome p q) (at level 70).
 
-  Lemma pre_extensional_eq (p : P) (q : Q) : 
+  Lemma pre_extensional_eq {bi : BarInduction} (p : P) (q : Q) :
     p ⊑ₘᵤₛₜ q <-> p ⊑ₘᵤₛₜᵢ q.
   Proof.
     split; intros hpre t.

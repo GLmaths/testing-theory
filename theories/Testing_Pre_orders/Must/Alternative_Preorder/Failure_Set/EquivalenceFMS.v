@@ -138,7 +138,7 @@ Section failure_set_preorder.
   Context `{!gLtsObaFW P A} `{!gLtsObaFW Q A} `{!gLtsObaFB T A}.
 
   (** *** The failure divergence refinement on FWⁿ is equivalent to the extensional must preorder *)
-  Corollary equivalence_fw_failure_set_and_must_e (p : P) (q : Q) :
+  Corollary equivalence_fw_failure_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
     p ≾ꜰᴅʀ q <-> pre_extensional outcome p q.
   Proof.
     erewrite<- equivalence_failure_set_must_set.
@@ -175,7 +175,7 @@ Section failure_set_preorder.
   (** ---- *)
 
   (** *** The failure divergence refinement toFW(Lⁿ) is equivalent to the extensional must preorder *)
-  Corollary equivalence_failure_set_and_must_e (p : P) (q : Q) :
+  Corollary equivalence_failure_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> (p, ∅) ≾ꜰᴅʀ (q, ∅).
   Proof.
     rewrite pre_extensional_eq. apply equivalence_failure_set_and_must_i.

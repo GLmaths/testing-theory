@@ -287,7 +287,7 @@ Section must_co_inductive_acceptance_preorder.
   Context `{!gLtsObaFB T A}.
 
   (* ** The co-inductive-tower characterisation on FW is equivalent to the extensional must preorder *)
-  Corollary equivalence_fw_co_inductive_acceptance_and_must_e_singleton (p : P) (q : Q) :
+  Corollary equivalence_fw_co_inductive_acceptance_and_must_e_singleton {bi : Bar.BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> ({[ p ]} : gset P) ᶜᵒ≼ₜₒᵥᵥₑᵣ ({[ q ]} : gset Q).
   Proof.
     rewrite <- eqx. rewrite alt_set_singleton_iff.
@@ -362,7 +362,7 @@ Section must_co_inductive_acceptance_preorder.
   (* ---- *)
 
   (* ** The co-inductive-tower characterisation on toFW is equivalent to the extensional must preorder *)
-  Corollary equivalence_co_inductive_acceptance_and_must_e_singleton (p : P) (q : Q) :
+  Corollary equivalence_co_inductive_acceptance_and_must_e_singleton {bi : Bar.BarInduction} (p : P) (q : Q) :
     pre_extensional outcome p q <-> ({[ (p, ∅) ]} : gset (P * MO A)) ᶜᵒ≼ₜₒᵥᵥₑᵣ ({[ (q, ∅) ]} : gset (Q * MO A)).
   Proof.
     rewrite pre_extensional_eq.
