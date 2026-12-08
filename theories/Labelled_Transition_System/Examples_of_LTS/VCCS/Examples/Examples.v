@@ -42,6 +42,17 @@ Section VCCS_examples.
 
 Context `{VP : VCCS_Parameters}.
 
+Ltac compute_coR_g mem :=
+  eapply coR_abs_spec2 in mem;
+  eapply coR_abs_spec1; simpl;
+  simpl in mem;
+  unfold PreCoAct_of in *;
+  eapply gmultiset_elem_of_dom;
+  eapply gmultiset_elem_of_dom in mem;
+  simpl; simpl in mem.
+
+Section copy_cats.
+
 Context {a : Channel} {I : Value} {neq : O ≠ I}.
 
 Definition all_out := g ((a ! O • 𝟘) + (a ! I • 𝟘)).
@@ -438,22 +449,164 @@ Proof.
   eapply NIL_must_MySynchTest3.
 Qed.
 
-Ltac compute_coR_g mem :=
-  eapply coR_abs_spec2 in mem;
-  eapply coR_abs_spec1; simpl;
-  simpl in mem;
-  unfold PreCoAct_of in *;
-  eapply gmultiset_elem_of_dom;
-  eapply gmultiset_elem_of_dom in mem;
-  simpl; simpl in mem.
+End copy_cats.
+
+Section code_refinement.
+
+Section Duplicate_memory.
+
+Context {be : Equation ValueData} {M : proc} {P : proc} {Q : proc}.
+
+Lemma lts_tau_choice_inv (X Y q : proc) 𝜆 :
+  g ((𝛕 • X) + (𝛕 • Y)) ⟶{𝜆} q -> 𝜆 = τ /\ (q = X \/ q = Y).
+Proof.
+  intros H. inversion H; subst;
+    match goal with H' : lts (g (𝛕 • _)) _ _ |- _ => inversion H'; subst end; auto.
+Qed.
+
+Lemma wt_proc_par_right (X M0 M' : proc) s : M0 ⟹[s] M' -> (X ‖ M0) ⟹[s] (X ‖ M').
+Proof.
+  intros w. induction w as [|? ? ? ? l w IH|? ? ? ? ? l w IH].
+  - constructor.
+  - eapply wt_tau; [|exact IH]. apply lts_parR. exact l.
+  - eapply wt_act; [|exact IH]. apply lts_parR. exact l.
+Qed.
+
+Lemma wt_proc_par_decomp (q' : proc) s :
+  forall M0, (M0 ‖ g ((𝛕 • P) + (𝛕 • Q))) ⟹[s] q' ->
+    (exists M', q' = M' ‖ g ((𝛕 • P) + (𝛕 • Q)) /\ M0 ⟹[s] M')
+    \/ (exists r, r ⋍ q' /\ ((P ‖ M0) ⟹[s] r \/ (Q ‖ M0) ⟹[s] r)).
+Proof.
+  intros M0 w. remember (M0 ‖ g ((𝛕 • P) + (𝛕 • Q))) as X eqn:HeqX. revert M0 HeqX.
+  induction w as [|? ? ? ? l w IH|? ? ? ? ? l w IH]; intros M0 ->.
+  - left. exists M0. split; [reflexivity | constructor].
+  - inversion l as [ | | | | | | | | ? ? ? ? ? ? HM Hc | ? ? ? ? ? ? Hc HM
+                    | ? ? ? ? HM | ? ? ? ? Hc | | ]; subst.
+    + apply lts_tau_choice_inv in Hc as [? _]. discriminate.
+    + apply lts_tau_choice_inv in Hc as [? _]. discriminate.
+    + destruct (IH _ eq_refl) as [(M' & -> & wM) | (r & Hr & [wr | wr])].
+      * left. exists M'. split; [reflexivity | eapply wt_tau; [exact HM | exact wM]].
+      * right. exists r. split; [exact Hr | left].
+        eapply wt_tau; [ | exact wr]. apply lts_parR. exact HM.
+      * right. exists r. split; [exact Hr | right].
+        eapply wt_tau; [ | exact wr]. apply lts_parR. exact HM.
+    + right. apply lts_tau_choice_inv in Hc as [_ [-> | ->]].
+      * assert ((M0 ‖ P) ⋍ (P ‖ M0)) as Hcom by apply cgr_par_com.
+        destruct (eq_spec_wt _ _ Hcom _ _ w) as (r & wr & Hr).
+        exists r. split; [exact Hr | left; exact wr].
+      * assert ((M0 ‖ Q) ⋍ (Q ‖ M0)) as Hcom by apply cgr_par_com.
+        destruct (eq_spec_wt _ _ Hcom _ _ w) as (r & wr & Hr).
+        exists r. split; [exact Hr | right; exact wr].
+  - inversion l as [ | | | | | | | | | | ? ? ? ? HM | ? ? ? ? Hc | | ]; subst.
+    + destruct (IH _ eq_refl) as [(M' & -> & wM) | (r & Hr & [wr | wr])].
+      * left. exists M'. split; [reflexivity | eapply wt_act; [exact HM | exact wM]].
+      * right. exists r. split; [exact Hr | left].
+        eapply wt_act; [ | exact wr]. apply lts_parR. exact HM.
+      * right. exists r. split; [exact Hr | right].
+        eapply wt_act; [ | exact wr]. apply lts_parR. exact HM.
+    + apply lts_tau_choice_inv in Hc as [? _]. discriminate.
+Qed.
+
+Lemma terminate_proc_par :
+  forall M0, (P ‖ M0) ⤓ -> (Q ‖ M0) ⤓ -> (M0 ‖ g ((𝛕 • P) + (𝛕 • Q))) ⤓.
+Proof.
+  intros M0 HP. remember (P ‖ M0) as X eqn:HeqX. revert M0 HeqX.
+  induction HP as [X HX IH]. intros M0 -> HQ.
+  constructor. intros q l.
+  inversion l as [ | | | | | | | | ? ? ? ? ? ? HM Hc | ? ? ? ? ? ? Hc HM
+                | ? ? M0' ? HM | ? ? ? ? Hc | | ]; subst.
+  - apply lts_tau_choice_inv in Hc as [? _]. discriminate.
+  - apply lts_tau_choice_inv in Hc as [? _]. discriminate.
+  - eapply (IH (P ‖ M0')); [apply lts_parR; exact HM | reflexivity | ].
+    eapply terminate_preserved_by_lts_tau; [exact HQ | ]. apply lts_parR. exact HM.
+  - apply lts_tau_choice_inv in Hc as [_ [-> | ->]].
+    + eapply terminate_preserved_by_eq; [constructor; exact HX | apply cgr_par_com].
+    + eapply terminate_preserved_by_eq; [exact HQ | apply cgr_par_com].
+Qed.
+
+Lemma cnv_proc_par s : forall M0,
+  (P ‖ M0) ⇓ s -> (Q ‖ M0) ⇓ s -> (M0 ‖ g ((𝛕 • P) + (𝛕 • Q))) ⇓ s.
+Proof.
+  induction s as [|μ s IHs]; intros M0 HP HQ.
+  - constructor.
+    eapply terminate_proc_par; [eapply cnv_terminate; exact HP | eapply cnv_terminate; exact HQ].
+  - constructor.
+    + eapply terminate_proc_par; [eapply cnv_terminate; exact HP | eapply cnv_terminate; exact HQ].
+    + intros q w.
+      destruct (wt_proc_par_decomp _ _ _ w) as [(M' & -> & wM) | (r & Hr & [wr | wr])].
+      * apply IHs.
+        -- eapply cnv_preserved_by_wt_act; [exact HP | apply wt_proc_par_right; exact wM].
+        -- eapply cnv_preserved_by_wt_act; [exact HQ | apply wt_proc_par_right; exact wM].
+      * rewrite <- Hr. eapply cnv_preserved_by_wt_act; [exact HP | exact wr].
+      * rewrite <- Hr. eapply cnv_preserved_by_wt_act; [exact HQ | exact wr].
+Qed.
+
+Lemma Proc_par_refinement : g ((𝛕 • (P ‖ M)) + (𝛕 • (Q ‖ M))) ᴠᴄᴄꜱ⊑ₘᵤₛₜᵢ (M ‖ g ((𝛕 • P) + (𝛕 • Q))).
+Proof.
+  apply must_iff_acceptance_set_VCCS_without_toFW.
+  split.
+  + intros s h_conv. apply cnv_proc_par.
+    - eapply cnv_preserved_by_lts_tau; [exact h_conv | apply lts_choiceL, lts_tau].
+    - eapply cnv_preserved_by_lts_tau; [exact h_conv | apply lts_choiceR, lts_tau].
+  + intros s q' conv wk_tr stable.
+    destruct (wt_proc_par_decomp _ _ _ wk_tr) as [(M' & -> & wM) | (r & Hr & Hw)].
+    - exfalso. apply stable, lts_performs_spec2.
+      exists (M' ‖ P). apply lts_parR, lts_choiceL, lts_tau.
+    - exists r. repeat split.
+      * destruct Hw as [wr | wr].
+        -- eapply wt_tau; [apply lts_choiceL, lts_tau | exact wr].
+        -- eapply wt_tau; [apply lts_choiceR, lts_tau | exact wr].
+      * symmetry in Hr. eapply stable_preserved_by_eq in Hr; eauto.
+      * assert ((⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR r) ≡ ⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q')%stdpp as Heq.
+        { eapply Proper_lts_pre_co_actions in Hr. eauto. }
+        rewrite Heq. set_solver.
+Qed.
+
+(** A memory is a parallel composition of outputs without continuation:
+    [c_1 ! v_1 • 𝟘 ‖ ... ‖ c_n ! v_n • 𝟘]. *)
+Inductive Memory : proc -> Prop :=
+| Memory_output (c : Channel) (v : Value) : Memory (g (c ! v • 𝟘))
+| Memory_par (M1 M2 : proc) : Memory M1 -> Memory M2 -> Memory (M1 ‖ M2).
+
+Notation 𝚷 M := (Memory M).
+
+Corollary Memory_refinement : 𝚷 M -> 
+  g ((𝛕 • (P ‖ M)) + (𝛕 • (Q ‖ M))) ᴠᴄᴄꜱ⊑ₘᵤₛₜᵢ (M ‖ g ((𝛕 • P) + (𝛕 • Q))).
+Proof.
+  intros. eapply Proc_par_refinement; eauto.
+Qed.
+
+End Duplicate_memory.
+
+Section Parallel_with_IfThenElse.
+
+Context {be : Equation ValueData} {M : proc} {P : proc} {Q : proc}.
+
+Lemma parallel_and_ifthenelse_refinement :
+  ν (M ‖ (If be Then P Else Q)) ⋍ (If be Then ν (M ‖ P) Else ν (M ‖ Q)).
+Proof.
+  destruct (Eval_Eq 0 be) as [[|]|] eqn:HE.
+  - etrans.
+    + eapply cgr_res. eapply cgr_fullpar; [reflexivity | eapply cgr_if_true; eauto].
+    + eapply cgr_if_true_rev; eauto.
+  - etrans.
+    + eapply cgr_res. eapply cgr_fullpar; [reflexivity | eapply cgr_if_false; eauto].
+    + eapply cgr_if_false_rev; eauto.
+  - revert HE. generalize be.
+    intros [[?|?] [?|?]]; simpl; repeat case_decide; try done; lia.
+Qed.
+
+End Parallel_with_IfThenElse.
+
+Section Private_memory_refinement.
+
+Context {be : Equation ValueData} {c : Channel} {v : Value} {P : proc} {Q : proc}.
+
+Definition mem_inside := g (c ? • (If be Then (ν ((bvar 0 ! v • 𝟘) ‖ P)) 
+                                         Else (ν ((bvar 0 ! v • 𝟘) ‖ Q)))).
 
 
-Context {P : proc} {Q : proc}.
-
-Definition mem_outside := ν (g (bvar 0 ! cst I • 𝟘) ‖ g (cst a ? • (If (bvar 0 == cst O) Then P Else Q))).
-
-Definition mem_inside := g (cst a ? • (If (bvar 0 == cst O) Then (ν ((bvar 0 ! cst I • 𝟘) ‖ P)) 
-                                                         Else (ν ((bvar 0 ! cst I • 𝟘) ‖ Q)))).
+Definition mem_outside := ν (g (bvar 0 ! v • 𝟘) ‖ g (c ? • (If be Then P Else Q ))).
 
 Example mem_outside_is_above_mem_inside : mem_inside ᴠᴄᴄꜱ⊑ₘᵤₛₜᵢ mem_outside.
 Proof.
@@ -466,44 +619,17 @@ Proof.
       - intros. inversion H2;subst.
         ++ repeat lts_inversion lts.
         ++ repeat lts_inversion lts.
-           ** destruct μ, a0, c; discriminate.
-           ** destruct μ, a0, c; try discriminate. simpl in *; inversion H6; subst.
-              destruct (Eval_Eq 0 (v0 == cst O)) as [b|] eqn:Hb; [destruct b|].
-              -- assert ((ν ((bvar 0 ! cst I • 𝟘) ‖ (If v0 == cst O Then P ^ v0 Else Q ^ v0)))
-                           ⋍ ν ((bvar 0 ! cst I • 𝟘) ‖ (P ^ v0))) as Hc1.
-                 { eapply cgr_res. eapply cgr_fullpar. reflexivity. eapply cgr_if_true. eauto. }
-                 assert (g (cst a ? • (If bvar 0 == cst O Then ν (g (bvar 0 ! cst I • 𝟘) ‖ P)
-                                                     Else ν (g (bvar 0 ! cst I • 𝟘) ‖ Q)))
-                                                                ⟹{ActIn (cst a, v0)} (((If bvar 0 == cst O Then ν (g (bvar 0 ! cst I • 𝟘) ‖ P)
-                                                     Else ν (g (bvar 0 ! cst I • 𝟘) ‖ Q))) ^ (v0))) as h_wk.
-                 { eapply lts_to_wt. eapply lts_input. } simpl in h_wk.
-                 assert ((If v0 == cst O Then ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ v0)
-                                          Else ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ v0)) ⇓ s) as Hcv.
-                 { eapply H0; eauto. }
-                 assert ((If v0 == cst O Then ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ v0)
-                                          Else ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ v0))
-                           ⋍ ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ v0)) as Hc2.
-                 { eapply cgr_if_true; eauto. } rewrite Hc2 in Hcv.
-                 destruct (eq_spec_wt _ _ Hc1 q nil w) as (r & Hr & Heqr).
-                 eapply cnv_preserved_by_wt_nil in Hcv. 2 : { exact Hr. } rewrite Heqr in Hcv. eauto.
-              -- assert ((ν ((bvar 0 ! cst I • 𝟘) ‖ (If v0 == cst O Then P ^ v0 Else Q ^ v0)))
-                           ⋍ ν ((bvar 0 ! cst I • 𝟘) ‖ (Q ^ v0))) as Hc1.
-                 { eapply cgr_res. eapply cgr_fullpar. reflexivity. eapply cgr_if_false. eauto. }
-                 assert (g (cst a ? • (If bvar 0 == cst O Then ν (g (bvar 0 ! cst I • 𝟘) ‖ P)
-                                                     Else ν (g (bvar 0 ! cst I • 𝟘) ‖ Q)))
-                                                                ⟹{ActIn (cst a, v0)} (((If bvar 0 == cst O Then ν (g (bvar 0 ! cst I • 𝟘) ‖ P)
-                                                     Else ν (g (bvar 0 ! cst I • 𝟘) ‖ Q))) ^ (v0))) as h_wk.
-                 { eapply lts_to_wt. eapply lts_input. } simpl in h_wk.
-                 assert ((If v0 == cst O Then ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ v0)
-                                          Else ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ v0)) ⇓ s) as Hcv.
-                 { eapply H0; eauto. }
-                 assert ((If v0 == cst O Then ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ v0)
-                                          Else ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ v0))
-                           ⋍ ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ v0)) as Hc2.
-                 { eapply cgr_if_false; eauto. } rewrite Hc2 in Hcv.
-                 destruct (eq_spec_wt _ _ Hc1 q nil w) as (r & Hr & Heqr).
-                 eapply cnv_preserved_by_wt_nil in Hcv. 2 : { exact Hr. } rewrite Heqr in Hcv. eauto.
-              -- destruct v0; simpl in Hb; [destruct (decide (v = O))|]; discriminate.
+           ** destruct μ as [[[?|?] ?]|[[?|?] ?]]; discriminate.
+           ** destruct μ as [[[?|?] ?]|[[?|?] ?]]; try discriminate.
+              injection H6 as <- <-.
+              assert (mem_inside ⟹{ActIn (cst c, v0)}
+                        ((If be Then ν (g (bvar 0 ! v • 𝟘) ‖ P)
+                                Else ν (g (bvar 0 ! v • 𝟘) ‖ Q)) ^ v0)) as h_wk.
+              { eapply lts_to_wt. eapply lts_input. }
+              eapply H0 in h_wk as Hcv. simpl in Hcv.
+              destruct (eq_spec_wt _ _ (@parallel_and_ifthenelse_refinement _ _ _ _) q nil w) as (r & Hr & Heqr).
+              eapply cnv_preserved_by_wt_nil in Hcv. 2 : { exact Hr. }
+              rewrite Heqr in Hcv. eauto.
   + intros s q' conv wk_tr stable.
     inversion wk_tr;subst.
     * exists mem_inside. repeat split.
@@ -512,54 +638,20 @@ Proof.
       - intros i mem. (compute_coR_g mem). set_solver.
     * inversion l. subst. repeat lts_inversion lts.
     * repeat lts_inversion lts.
-      - destruct μ, a0, c; discriminate.
-      - destruct μ, a0, c; inversion H; subst.
-        destruct v0.
-        ++ destruct (decide(v = O)).
-           ** subst. assert ((ν ((bvar 0 ! cst I • 𝟘) ‖ (If cst O == cst O
-                                   Then P ^ cst O 
-                                   Else Q ^ cst O))) 
-                           ⋍ (If cst O == cst O Then (ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ cst O))
-                                        Else (ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ cst O)))).
-              { etrans. eapply cgr_res. eapply cgr_fullpar. reflexivity. eapply cgr_if_true. simpl.
-                rewrite decide_True; eauto. eapply cgr_if_true_rev. simpl.
-                rewrite decide_True; eauto. }
-              eapply eq_spec_wt in H0;eauto. destruct H0 as (q'' & wk_tr1 & eq1).
-              exists q''. repeat split;eauto.
-              -- eapply wt_push_left. eapply lts_to_wt. constructor. simpl. eauto.
-              -- symmetry in eq1. eapply stable_preserved_by_eq in eq1;eauto.
-              -- assert ((⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q'') ≡ ⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q')%stdpp.
-                 { eapply Proper_lts_pre_co_actions in eq1. eauto. }
-                 rewrite H0. set_solver.
-          ** subst. assert ((ν ((bvar 0 ! cst I • 𝟘) ‖ (If cst v == cst O
-                                   Then P ^ cst v
-                                   Else Q ^ cst v))) 
-                           ⋍ (If cst v == cst O Then (ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ cst v))
-                                        Else (ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ cst v)))).
-              { etrans. eapply cgr_res. eapply cgr_fullpar. reflexivity. eapply cgr_if_false. simpl.
-                rewrite decide_False; eauto. eapply cgr_if_false_rev. simpl.
-                rewrite decide_False; eauto. }
-              eapply eq_spec_wt in H0;eauto. destruct H0 as (q'' & wk_tr1 & eq1).
-              exists q''. repeat split;eauto.
-              -- eapply wt_push_left. eapply lts_to_wt. constructor. simpl. eauto.
-              -- symmetry in eq1. eapply stable_preserved_by_eq in eq1;eauto.
-              -- assert ((⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q'') ≡ ⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q')%stdpp.
-                 { eapply Proper_lts_pre_co_actions in eq1. eauto. } 
-                 rewrite H0. set_solver. 
-       ++ assert ((ν ((bvar 0 ! cst I • 𝟘) ‖ (If bvar 0 == cst O
-                                   Then P
-                                   Else Q) ^ n))
-                           ⋍ (If bvar n == cst O Then (ν ((bvar 0 ! cst I • 𝟘) ‖ P ^ n))
-                                        Else (ν ((bvar 0 ! cst I • 𝟘) ‖ Q ^ n)))).
-              { etrans. eapply cgr_res. eapply cgr_fullpar. reflexivity. eapply cgr_if_false. reflexivity.
-                eapply cgr_if_false_rev. reflexivity. }
-              eapply eq_spec_wt in H0;eauto. destruct H0 as (q'' & wk_tr1 & eq1).
-              exists q''. repeat split;eauto.
-              ** eapply wt_push_left. eapply lts_to_wt. constructor. simpl. eauto.
-              ** symmetry in eq1. eapply stable_preserved_by_eq in eq1;eauto.
-              ** assert ((⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q'') ≡ ⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q')%stdpp.
-                 { eapply Proper_lts_pre_co_actions in eq1. eauto. }
-                 rewrite H0. set_solver.
+      - destruct μ as [[[?|?] ?]|[[?|?] ?]]; discriminate.
+      - destruct μ as [[[?|?] ?]|[[?|?] ?]]; try discriminate.
+        injection H as <- <-.
+        destruct (eq_spec_wt _ _ (@parallel_and_ifthenelse_refinement _ _ _ _) q' s0 w) as (q'' & wk_tr1 & eq1).
+        exists q''. repeat split.
+        ++ eapply wt_push_left. eapply lts_to_wt. constructor. simpl. eauto.
+        ++ symmetry in eq1. eapply stable_preserved_by_eq in eq1; eauto.
+        ++ assert ((⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q'') ≡ ⌈ αᴘᴠᴄᴄꜱ ∘ αᴛᴠᴄᴄꜱ ⌉ coR q')%stdpp as Heq.
+           { eapply Proper_lts_pre_co_actions in eq1. eauto. }
+           rewrite Heq. set_solver.
 Qed.
+
+End Private_memory_refinement.
+
+End code_refinement.
 
 End VCCS_examples.
