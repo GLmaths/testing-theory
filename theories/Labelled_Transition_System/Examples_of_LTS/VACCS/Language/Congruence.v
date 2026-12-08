@@ -356,8 +356,8 @@ Qed.
 #[local] Instance guard_cgr_refl n : Symmetric (guardcgr n).
 Proof.
   intros x y H. induction H.
-  - constructor. decompose record H. eauto with *.
-  - econstructor 2; eauto with *.
+  - constructor. decompose record H. eauto with crelations.
+  - econstructor 2; eauto.
 Qed.
 
 #[global] Instance altcgr_refl_step_is_refl n : Reflexive (altcgr n).
@@ -384,14 +384,14 @@ revert n q.
 induction p using proc_ind2 with (P0 :=
   (fun gp => forall d gq, (g gp) ≡[ d ] (g gq) -> altcgr_gstep d gp gq));
 intros d q Hq;
-try (solve[inversion Hq; subst; eauto with *; do 2 try constructor; eauto]).
-inversion Hq; subst; eauto with *;
-try (solve[inversion Hq; subst; eauto with *; do 2 try constructor; eauto]).
+try (solve[inversion Hq; subst; eauto with alt_step_structure crelations; do 2 try constructor; eauto]).
+inversion Hq; subst; eauto with crelations;
+try (solve[inversion Hq; subst; eauto with crelations; do 2 try constructor; eauto]).
 constructor. now apply IHp.
 Qed.
 
 Lemma cgr_altcgr n p q: cgr n p q -> altcgr n p q.
-Proof. intro H. induction H; eauto using cgr_step_altcgr with *. Qed.
+Proof. intro H. induction H; eauto using cgr_step_altcgr with alt_step_structure. Qed.
 
 Scheme altcgr_ind2 := Induction for altcgr Sort Prop
   with galtcgr_ind2 := Induction for altcgr_gstep Sort Prop.
@@ -421,7 +421,7 @@ Lemma altcgr_cgr :
   (forall n p q, altcgr n p q -> p ≡*[n] q) /\
   (forall n gp gq, altcgr_gstep n gp gq -> guardcgr n gp gq).
 Proof.
-apply altcgr_mutind; try solve [repeat constructor; eauto with *]; intros.
+apply altcgr_mutind; try solve [repeat constructor; eauto with cgr_step_structure]; intros.
 - now apply cgr_recursion.
 - now apply cgr_par.
 - now apply cgr_res.
@@ -451,7 +451,7 @@ Lemma NewVarC_altcgr_mut :
   (forall n p q, p ≡ₐ[n] q -> forall j, (NewVarC j p) ≡ₐ[n] (NewVarC j q)) /\
   (forall n g1 g2, g1 ≡g[n] g2 -> forall j, (gNewVarC j g1) ≡g[n] (gNewVarC j g2)).
 Proof.
-apply altcgr_mutind; intros; simpl; try solve [constructor; eauto with *].
+apply altcgr_mutind; intros; simpl; try solve [constructor; eauto].
 - replace (NewVarC (S (S j)) (VarSwap_in_proc 0 p)) with (VarSwap_in_proc 0 (NewVarC (S (S j)) p)).
   + constructor.
   + symmetry. replace (S (S j)) with (S (S (j + 0))) by lia.
@@ -476,10 +476,10 @@ Proof. intro H. exact (proj2 NewVarC_altcgr_mut n g g' H 0). Qed.
 Lemma sguard_cgr_proper n p g g': sguard n g p -> g ≡g[n] g' -> sguard n g' p.
 Proof.
 revert g g'. induction p; simpl; intuition.
-- left. intuition. eauto with *.
-- right. intuition. eauto with *.
-- left. eauto with *.
-- right. eauto with *.
+- left. intuition. eauto.
+- right. intuition. eauto.
+- left. eauto.
+- right. eauto.
 - eapply IHp; [eassumption|]. now apply gNewVarC_altcgr.
 - eapply galtcgr_trans; eauto.
 Qed.
@@ -614,8 +614,8 @@ Qed.
 Lemma altcgr_guard_proper n (p0 p1 : proc) (g0 : gproc) : (p0 ≡ₐ[n] p1) -> sguard n g0 p0
   -> sguard n g0 p1.
 Proof.
-intro H. dependent induction H generalizing g0; simpl; try solve[constructor]; auto with *;
-intuition; simpl; eauto with *.
+intro H. dependent induction H generalizing g0; simpl; try solve[constructor]; auto with crelations;
+intuition; simpl; eauto with exfalso congruence.
 - eapply sguard_cgr_proper; eauto.
 - change 𝟘 with (⇑ 𝟘) in H. now apply NewVar_altcgr_gstep.
 - change 𝟘 with (⇑ 𝟘). now rewrite <- NewVar_altcgr_gstep.

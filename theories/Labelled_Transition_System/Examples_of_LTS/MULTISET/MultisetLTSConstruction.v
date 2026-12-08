@@ -406,14 +406,14 @@ Proof.
          rewrite eq'. 
          assert (η ∈ {[+ μ +]} ⊎ m) as eq'''. multiset_solver.
          assert (({[+ η +]} ⊎ ({[+ μ +]} ⊎ m ∖ {[+ η +]})) = 
-              {[+ μ +]} ⊎ m) as eq'' by multiset_solver.
+              {[+ μ +]} ⊎ m) as eq'' by (clear - mem'; multiset_solver).
          rewrite eq''. rewrite<- eq'' at 2.
          assert (MO_without_not_nb ({[+ η +]} ⊎ ({[+ μ +]} ⊎ m ∖ {[+ η +]})) = 
          {[+ η +]} ⊎ MO_without_not_nb (({[+ μ +]} ⊎ m ∖ {[+ η +]}))) as eq''''. 
          eapply lts_MO_nb_spec1; eauto.
          rewrite eq''''. 
          assert (({[+ η +]} ⊎ MO_without_not_nb ({[+ μ +]} ⊎ m ∖ {[+ η +]})) ∖ {[+ η +]} =
-          MO_without_not_nb ({[+ μ +]} ⊎ m ∖ {[+ η +]})) as eq''''' by multiset_solver.
+          MO_without_not_nb ({[+ μ +]} ⊎ m ∖ {[+ η +]})) as eq''''' by (clear; multiset_solver).
          rewrite eq'''''. f_equal. multiset_solver.
 Qed.
 
