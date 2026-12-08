@@ -39,7 +39,7 @@ From TestingTheory Require Import InputOutputActions ActTau Must VACCS.Character
   Convergence WeakTransitions Subset_Act MultisetLTSConstruction Termination
   ACCSInstance ACCS_Must_Characterization Coin_tower Simulation ForwarderConstruction
   SetLTSConstruction FiniteImageLTS Soundness.
-(* begin hide *)
+
 Open Scope string_scope.
 
 (* * Examples *)
@@ -2048,4 +2048,3 @@ Proof.
 Qed.
 
 End Code_Hoisting_FW.
-(* end hide *)
