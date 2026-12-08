@@ -36,33 +36,6 @@ From TestingTheory Require Import ActTau gLts Bisimulation Lts_OBA Subset_Act We
 
 
 
-Lemma equivalence_must_set_nfailure `{
-  gLtsP : @gLts P A H, !FiniteImagegLts P A, CC : Countable PreAct,
-  !FinitaryAbsAction (gLtsT := gLtsEqT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct)}
-  (p : P) (s : trace A) h1 (G : gset PreAct) : MUST__s (AFTER p s h1) G <->  ¬ Failure p s G.
-Proof.
-  split.
-  - intros hm (e & hw & hf). eassumption.
-    edestruct (hm e) as (β & μ & p' & mem' & hw' & duo & b). eapply reachable_states_spec2. eauto. eapply wt_nil.
-    edestruct (hf β μ mem' duo b). eauto.
-  - intros hnf.
-    assert (∀ p0 : P, p0 ∈ AFTER p s h1 → p0 ⇓ []).
-    { intros p0 mem0. eapply cnv_nil, cnv_wt_s_terminate; eauto.
-      eapply (reachable_states_spec1 _ _ _ _ mem0). }
-    destruct (either_MUST__s (AFTER p s h1) G) as [Hyp | Hyp]; eauto.
-    + eapply nMusts_ex in Hyp as (p0 & mem & hnm).
-      * exfalso. eapply hnf.
-        eapply nMust_ex in hnm as (p1 & hw1 & hnp).
-        exists p1. split.
-        eapply wt_push_nil_right.
-        eapply (reachable_states_spec1 _ _ _ _ mem). eassumption.
-        intros β μ mem0 duo b (p' & hw'). eapply hnp. eassumption.
-        eassumption. eassumption. eassumption.
-        eapply cnv_nil, cnv_wt_s_terminate; eauto.
-        eapply (reachable_states_spec1 _ _ _ _ mem).
-      * eauto.
-Qed.
-
 Lemma equivalence_nmust_set_failure `{
   gLtsP : @gLts P A H, !FiniteImagegLts P A, CC : Countable PreAct,
   !FinitaryAbsAction (gLtsT := gLtsEqT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct)}
@@ -70,24 +43,42 @@ Lemma equivalence_nmust_set_failure `{
   ¬ MUST__s (AFTER p s h1) G
     <-> Failure p s G.
 Proof.
+  assert (hcnv0 : ∀ p0 : P, p0 ∈ AFTER p s h1 → p0 ⇓ []).
+  { intros p0 mem0. eapply cnv_nil, cnv_wt_s_terminate; eauto.
+    eapply (reachable_states_spec1 _ _ _ _ mem0). }
   split.
-  - intro hm.
-    eapply nMusts_ex in hm as (p0 & mem & hnm).
-    eapply nMust_ex in hnm as (p1 & hw1 & hnp).
-    exists p1. split.
-    eapply wt_push_nil_right.
-    eapply (reachable_states_spec1 _ _ _ _ mem). eassumption.
-    intros β μ mem0 duo b (p' & hw'). eapply hnp. eassumption.
-    eassumption. eassumption. eassumption.
-    eapply cnv_nil, cnv_wt_s_terminate; eauto.
-    eapply (reachable_states_spec1 _ _ _ _ mem).
-    intros p0 mem0. eapply cnv_nil, cnv_wt_s_terminate; eauto.
-    eapply (reachable_states_spec1 _ _ _ _ mem0).
-  - intros (e & hmem & hf) hm. eassumption.
-    unfold MUST__s in hm.
+  - intros hm _.
+    eapply nMusts_ex in hm as (p0 & mem & hnm); [|exact hcnv0].
+    eapply (nMust_ex _ _ (hcnv0 p0 mem)) in hnm as (p1 & hw1 & hnp).
+    assert (hw : p ⟹[s] p1).
+    { eapply wt_push_nil_right; [|exact hw1].
+      eapply (reachable_states_spec1 _ _ _ _ mem). }
+    destruct (terminate_then_wt_refuses p1) as (p2 & hw2 & hst).
+    { eapply cnv_wt_s_terminate; eauto. }
+    exists p2. split; [|split].
+    + eapply wt_push_nil_right; eauto.
+    + exact hst.
+    + intros β μ mem0 duo b (p' & hw'). eapply (hnp β μ p'); eauto.
+      eapply wt_push_nil_left; eauto.
+  - intros hf hm. destruct (hf h1) as (e & hmem & hst & hf').
     edestruct (hm e) as (β & μ & p1 & mem1 & hw1 & duo & b).
-    eapply (reachable_states_spec2 _ _ _ _ hmem). eapply wt_nil.
-    eapply (hf β μ mem1 duo b). eauto.
+    + eapply (reachable_states_spec2 _ _ _ _ hmem).
+    + eapply wt_nil.
+    + eapply (hf' β μ mem1 duo b). eauto.
+Qed.
+
+Lemma equivalence_must_set_nfailure `{
+  gLtsP : @gLts P A H, !FiniteImagegLts P A, CC : Countable PreAct,
+  !FinitaryAbsAction (gLtsT := gLtsEqT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct)}
+  (p : P) (s : trace A) h1 (G : gset PreAct) : MUST__s (AFTER p s h1) G <->  ¬ Failure p s G.
+Proof.
+  rewrite <- (equivalence_nmust_set_failure p s h1 G).
+  split.
+  - intros hm hnm. exact (hnm hm).
+  - intros hnn. destruct (either_MUST__s (AFTER p s h1) G) as [Hyp | Hyp]; eauto.
+    + intros p0 mem0. eapply cnv_nil, cnv_wt_s_terminate; eauto.
+      eapply (reachable_states_spec1 _ _ _ _ mem0).
+    + contradiction.
 Qed.
 
 Theorem equivalence_failure_set_must_set `{ CC : Countable PreAct,
@@ -102,11 +93,11 @@ Proof.
   - intros (hpre1 & hpre2). split.
     + exact hpre1.
     + intros s G hf hcnv.
-      eapply (equivalence_nmust_set_failure p s hcnv).
+      eapply (equivalence_nmust_set_failure p s hcnv); [|exact hcnv].
       intros hm. eapply (hpre2 s hcnv (hpre1 s hcnv)) in hm.
-      eapply (equivalence_must_set_nfailure q s (hpre1 s hcnv) G) in hm. contradiction. eassumption.
-  - intros (hpre1 & hpre2). split. 
-    + exact hpre1. 
+      eapply (equivalence_must_set_nfailure q s (hpre1 s hcnv) G) in hm. contradiction.
+  - intros (hpre1 & hpre2). split.
+    + exact hpre1.
     + intros s h1 h2 G hm%equivalence_must_set_nfailure.
       eapply (equivalence_must_set_nfailure q).
       intros hf%hpre2. contradiction.

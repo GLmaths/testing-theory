@@ -36,7 +36,7 @@ From TestingTheory Require Import ActTau gLts Bisimulation Lts_OBA Subset_Act We
 Definition Failure `{
   gLtsP : @gLts P A H, CC : Countable PreAct, !FinitaryAbsAction (gLtsT := gLtsEqT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
   (p : P) (s : trace A) (G : gset PreAct) :=
-  p ⇓ s -> exists p', p ⟹[s] p' /\ forall β μ, ( αᴘʀᴏ ∘ αᴛᴇꜱᴛ ) β ∈ G -> dual μ β -> blocking β
+  p ⇓ s -> exists p', p ⟹[s] p' /\ p' ↛ /\ forall β μ, ( αᴘʀᴏ ∘ αᴛᴇꜱᴛ ) β ∈ G -> dual μ β -> blocking β
   -> ¬ exists p0, p' ⟹{μ} p0.
 
 Definition fail_pre_ms_cond1 `{gLts P A, gLts Q A} 
