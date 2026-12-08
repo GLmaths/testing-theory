@@ -250,7 +250,7 @@ Proof.
   revert p t t' m2.
   induction m1 using gmultiset_ind; intros p t t' m2 hmo hm.
   - inversion hmo; subst.
-    rewrite gmultiset_disj_union_left_id in hm.
+    rewrite (gmultiset_disj_union_left_id m2) in hm.
     symmetry in eq. eapply may_eq_client; eauto.
     multiset_solver.
   - assert (non_blocking x) as nb. eapply nb_with_strip; eauto. multiset_solver.
@@ -280,7 +280,7 @@ Proof.
   intro hwo. revert p m2.
   dependent induction hwo; intros q m2 hm.
   rename p into e, q into p.
-  - rewrite gmultiset_disj_union_left_id. eapply may_eq_client; eauto.
+  - rewrite (gmultiset_disj_union_left_id m2). eapply may_eq_client; eauto.
   - assert (step2 : q ▷ ({[+ η +]} ⊎ m2) may_pass p2).
     { assert (Hgen: forall (rp : P * MO A) (t1 t2 : T),
         non_blocking η -> t1 ⟶[η] t2 -> rp may_pass t1 -> (fst rp, {[+ η +]} ⊎ snd rp) may_pass t2).
@@ -435,7 +435,7 @@ Lemma nf_may_fw `{
 Proof.
   intros. split; intro hm.
   - eapply nf_may_fw_l; eauto. now rewrite gmultiset_disj_union_right_id.
-  - rewrite <- gmultiset_disj_union_right_id. eapply nf_may_fw_r; eassumption.
+  - rewrite <- (gmultiset_disj_union_right_id m). eapply nf_may_fw_r; eassumption.
 Qed.
 
 Lemma may_to_may_fw `{
@@ -470,7 +470,7 @@ Proof.
     pose proof (IHhm (lts_oba_mo t') eq_refl t'' hwo'') as hm1.
     assert (hm_fw : p ▷ ∅ may_pass t').
     { pose proof (nf_may_fw_l (lts_oba_mo t') ∅ p t' t'' hwo'') as hstep.
-      rewrite gmultiset_disj_union_right_id in hstep.
+      rewrite (gmultiset_disj_union_right_id (lts_oba_mo t')) in hstep.
       apply hstep.
       exact hm1. }
     destruct (decide (outcome t'0)) as [hgood | hbad].
@@ -498,7 +498,7 @@ Proof.
     exact heqs.
     exact hfinal.
     pose proof (nf_may_fw_r p t' w (lts_oba_mo t) ∅ hwo hm_fw) as hfinal2.
-    rewrite gmultiset_disj_union_right_id in hfinal2.
+    rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)) in hfinal2.
     eapply (may_client_step _ _ r).
     exact hbad.
     exact l1.
@@ -539,14 +539,14 @@ Proof.
     pose proof (IHhm (lts_oba_mo t') eq_refl t'' hwo'') as hm1.
     assert (hm_fw : p' ▷ ∅ may_pass t').
     { pose proof (nf_may_fw_l (lts_oba_mo t') ∅ p' t' t'' hwo'') as hstep.
-      rewrite gmultiset_disj_union_right_id in hstep.
+      rewrite (gmultiset_disj_union_right_id (lts_oba_mo t')) in hstep.
       apply hstep.
       exact hm1. }
     pose proof (nf_may_fw_r p' t' r' (lts_oba_mo t) ∅ hwor' hm_fw) as hstep2.
-    rewrite gmultiset_disj_union_right_id in hstep2.
+    rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)) in hstep2.
     assert (nht'0 : ¬ outcome t'0) by (intro hcontra; apply nh; eapply woutpout_preserves_outcome_converse; [exact hcontra | exact hmo]).
     assert (trSlift : (p, lts_oba_mo t ⊎ ∅) ⟶[μ1] (p', lts_oba_mo t ⊎ ∅)) by (eapply add_in_MO_fw_action; eapply ParLeft; exact trS).
-    rewrite gmultiset_disj_union_right_id in trSlift.
+    rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)) in trSlift.
     eapply (may_com_step _ _ (p', lts_oba_mo t) μ1 r3 μ2).
     exact nht'0.
     exact inter.
@@ -568,14 +568,14 @@ Proof.
     pose proof (IHhm (lts_oba_mo t') eq_refl t'' hwo'') as hm1.
     assert (hm_fw : p' ▷ ∅ may_pass t').
     { pose proof (nf_may_fw_l (lts_oba_mo t') ∅ p' t' t'' hwo'') as hstep.
-      rewrite gmultiset_disj_union_right_id in hstep.
+      rewrite (gmultiset_disj_union_right_id (lts_oba_mo t')) in hstep.
       apply hstep.
       exact hm1. }
     pose proof (nf_may_fw_r p' t' r' (lts_oba_mo t) ∅ hwor' hm_fw) as hstep2.
-    rewrite gmultiset_disj_union_right_id in hstep2.
+    rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)) in hstep2.
     assert (nht'0 : ¬ outcome t'0) by (intro hcontra; apply nh; eapply woutpout_preserves_outcome_converse; [exact hcontra | exact hmo]).
     assert (trSlift : (p, lts_oba_mo t ⊎ ∅) ⟶[μ1] (p', lts_oba_mo t ⊎ ∅)) by (eapply add_in_MO_fw_action; eapply ParLeft; exact trS).
-    rewrite gmultiset_disj_union_right_id in trSlift.
+    rewrite (gmultiset_disj_union_right_id (lts_oba_mo t)) in trSlift.
     eapply (may_com_step _ _ (p', lts_oba_mo t) μ1 r3 μ2).
     exact nht'0.
     exact inter.

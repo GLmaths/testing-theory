@@ -1273,6 +1273,17 @@ Lemma repeat_true_app (a b : nat) :
   (repeat true (a + b))%list = ((repeat true a) ++ (repeat true b))%list.
 Proof. eapply repeat_app. Qed.
 
+(* [multiset_solver]processes every hypothesis, which is slow. Call this tactic when the goal
+  only needs multiset equalities to clear everything else first. *)
+Local Ltac clear_except_ms_eqs :=
+  repeat match goal with
+  | H : ?T |- _ => lazymatch T with
+                   | @eq (gmultiset _) _ _ => fail
+                   | @eq (MO _) _ _ => fail
+                   | _ => clear H
+                   end
+  end.
+
 (* The coinductive generalisation: the unreliable worker with n buffered
     "data" messages in advance is below the reliable worker that has already
     converted this advance into n live "work" outputs. *)
@@ -1306,18 +1317,18 @@ Proof.
           as (n2 & D2 & m2 & c2 & -> & -> & hD2 & hc2);
           [ | destruct hc; subst; eauto ].
         destruct hc2 as [-> | [-> | ->]].
-        -- replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (unfold MO in *; multiset_solver).
+        -- replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
            replace (((ws ++ repeat true n) ++ repeat true n2)%list)
              with ((ws ++ repeat true (n + n2))%list)
              by (rewrite repeat_true_app, app_assoc; reflexivity).
            eapply CIH; eauto using datas_app.
-        -- replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (unfold MO in *; multiset_solver).
+        -- replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
            replace (((ws ++ repeat true n) ++ repeat true n2)%list)
              with ((ws ++ repeat true (n + n2))%list)
              by (rewrite repeat_true_app, app_assoc; reflexivity).
            eapply CIH; eauto using datas_app.
         -- eapply coin_wt_nil_singleton.
-           replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (unfold MO in *; multiset_solver).
+           replace (D ⊎ (D2 ⊎ m2)) with ((D ⊎ D2) ⊎ m2) by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
            replace (((ws ++ repeat true n) ++ repeat true n2)%list)
              with ((ws ++ repeat true (n + n2))%list)
              by (rewrite repeat_true_app, app_assoc; reflexivity).
@@ -1347,7 +1358,7 @@ Proof.
         set (ws1 := (((ws ++ repeat true n) ++ repeat true n1))%list) in *.
         assert (hL1 : (wctx ws unreliableW ▷ (D ⊎ (D1 ⊎ m1)))
                         ⟹ (wctx ws1 unreliableW ▷ m1)).
-        { replace (D ⊎ (D1 ⊎ m1)) with ((D ⊎ D1) ⊎ m1) by (unfold MO in *; multiset_solver).
+        { replace (D ⊎ (D1 ⊎ m1)) with ((D ⊎ D1) ⊎ m1) by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
           replace ws1 with ((ws ++ repeat true (n + n1))%list)
             by (unfold ws1; rewrite repeat_true_app, app_assoc; reflexivity).
           eapply left_consume_all. eauto using datas_app. }
@@ -1380,7 +1391,7 @@ Proof.
               eapply hX2; [ apply elem_of_singleton_2; reflexivity | ].
               eapply wt_push_nil_left; [ exact hL1 | ].
               eapply wt_act; [ eapply ParLeft, wctx_fire; exact hj | ].
-              replace (D1 ⊎ (D2 ⊎ m2)) with ((D1 ⊎ D2) ⊎ m2) in hL1 |- * by (unfold MO in *; multiset_solver).
+              replace (D1 ⊎ (D2 ⊎ m2)) with ((D1 ⊎ D2) ⊎ m2) in hL1 |- * by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
               eapply wt_push_nil_left.
               ** eapply left_consume_all. exact hD2.
               ** eapply left_to_end.
@@ -1430,7 +1441,7 @@ Proof.
                  assert (heqm' : {[+ η +]} ⊎ m1 = D2 ⊎ m2) by (exact heqm).
                    replace ({[+ η +]} ⊎ (D ⊎ (D1 ⊎ m1)))
                      with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                     by (unfold MO in *; multiset_solver).
+                     by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
                  replace ((ws1 ++ repeat true n2)%list)
                    with ((ws ++ repeat true (n + (n1 + n2)))%list)
                    by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
@@ -1442,7 +1453,7 @@ Proof.
                  assert (heqm' : {[+ η +]} ⊎ m1 = D2 ⊎ m2) by (exact heqm).
                    replace ({[+ η +]} ⊎ (D ⊎ (D1 ⊎ m1)))
                      with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                     by (unfold MO in *; multiset_solver).
+                     by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
                  replace ((ws1 ++ repeat true n2)%list)
                    with ((ws ++ repeat true (n + (n1 + n2)))%list)
                    by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
@@ -1454,7 +1465,7 @@ Proof.
               assert (heqm' : {[+ η +]} ⊎ m1 = D2 ⊎ m2) by (exact heqm).
                 replace ({[+ η +]} ⊎ (D ⊎ (D1 ⊎ m1)))
                   with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                  by (unfold MO in *; multiset_solver).
+                  by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
               replace ((ws1 ++ repeat true n2)%list)
                 with ((ws ++ repeat true (n + (n1 + n2)))%list)
                 by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
@@ -1467,7 +1478,7 @@ Proof.
            { eapply wt_act; [ | eapply wt_nil ].
              eapply ParRight.
              replace (D ⊎ (D1 ⊎ ({[+ μ +]} ⊎ m')))
-               with ({[+ μ +]} ⊎ (D ⊎ (D1 ⊎ m'))) by (unfold MO in *; multiset_solver).
+               with ({[+ μ +]} ⊎ (D ⊎ (D1 ⊎ m'))) by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
              eapply lts_multiset_minus; eauto. }
            destruct hc2 as [-> | [-> | ->]].
            ++ rewrite (union_difference_singleton_L
@@ -1475,7 +1486,7 @@ Proof.
               ** eapply coin_union_l.
                  replace (D ⊎ (D1 ⊎ m'))
                    with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                   by (unfold MO in *; multiset_solver).
+                   by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
                  replace ((ws1 ++ repeat true n2)%list)
                    with ((ws ++ repeat true (n + (n1 + n2)))%list)
                    by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
@@ -1486,7 +1497,7 @@ Proof.
               ** eapply coin_union_l.
                  replace (D ⊎ (D1 ⊎ m'))
                    with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                   by (unfold MO in *; multiset_solver).
+                   by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
                  replace ((ws1 ++ repeat true n2)%list)
                    with ((ws ++ repeat true (n + (n1 + n2)))%list)
                    by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
@@ -1497,7 +1508,7 @@ Proof.
               eapply wt_push_left; [ exact hLb | ].
               replace (D ⊎ (D1 ⊎ m'))
                 with ((D ⊎ (D1 ⊎ D2)) ⊎ m2)
-                by (unfold MO in *; multiset_solver).
+                by (clear_except_ms_eqs; unfold MO in *; multiset_solver).
               replace ((ws1 ++ repeat true n2)%list)
                 with ((ws ++ repeat true (n + (n1 + n2)))%list)
                 by (unfold ws1; rewrite !repeat_true_app, !app_assoc; reflexivity).
