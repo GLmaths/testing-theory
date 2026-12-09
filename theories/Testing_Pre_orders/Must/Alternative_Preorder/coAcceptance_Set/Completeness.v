@@ -1240,8 +1240,9 @@ Lemma completeness {P Q : Type} `{
   `{@Prop_of_Inter (Q * MO A) T A A dual H (toFW _) H _}
  
   `{CC : Countable PreAct}
-  `{!FinitaryAbsAction P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
-  `{!FinitaryAbsAction Q T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
+  (* The label abstraction is assumed on [toFW(L)] itself; see [FinitaryPreActActionForFW]. *)
+  `{!FinitaryAbsAction (P * MO A) T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
+  `{!FinitaryAbsAction (Q * MO A) T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
 
   `{!test_convergence_spec tconv, !test_co_acceptance_set_spec ta (fun x => (αᴘʀᴏ (αᴛᴇꜱᴛ x)))}
 

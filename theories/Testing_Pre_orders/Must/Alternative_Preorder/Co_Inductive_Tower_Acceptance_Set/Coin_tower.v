@@ -351,6 +351,11 @@ Section must_co_inductive_acceptance_preorder.
   Context `{!gLtsObaFB Q A, !FiniteNonBlockingChain_LtsOba Q}.
   Context `{!gLtsObaFB T A, !FiniteNonBlockingChain_LtsOba T}.
 
+  (* The label abstraction is assumed on [toFW(L)] itself. It can be obtained
+     from the one on [L] through [FinitaryPreActActionForFW]. *)
+  Context `{!FinitaryAbsAction (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}
+          `{!FinitaryAbsAction (Q * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}.
+
   (* ** The co-inductive-tower characterisation on toFW is equivalent to the inductive must preorder *)
   Corollary equivalence_co_inductive_acceptance_and_must_i_singleton (p : P) (q : Q) :
     p ⊑ₘᵤₛₜᵢ q <-> ({[ (p, ∅) ]} : gset (P * MO A)) ᶜᵒ≼ₜₒᵥᵥₑᵣ ({[ (q, ∅) ]} : gset (Q * MO A)).
@@ -528,8 +533,8 @@ Qed.
 
 Lemma copre_fw_inv_l `{@FiniteImagegLts P A H gLtsP} {unique_nb : UniqueDual A}
   `{gLtsT : !gLtsEq T H}
-  `{AbsPT : !AbsAction P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
   `{@Prop_of_Inter P (MO A) A A fw_inter H gLtsP H MbgLts}
+  `{AbsPT : !AbsAction (Hp := H) (gLtsP := toFW gLtsP) (P * MO A) T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
   {PRE : Chain (copre_m (P := P * MO A) (Q := P * MO A))} (p t: P):
   (∀ μ p', p ⟶{μ} p' <-> (p' = t /\ μ = τ)) ->
   forall M (X : gset (P * MO A)) (Y : gset (P * MO A)),

@@ -2090,6 +2090,16 @@ Next Obligation.
       eapply gmultiset_elem_of_dom. eauto.
 Qed.
 
+(** The abstraction lifted to the forwarder [toFW(VCCS)]: the hypothesis of
+    [FinitaryPreActActionForFW] holds since no action of VCCS is non-blocking. *)
+#[global] Instance FinitaryAbsVCCS_FW :
+  FinitaryAbsAction (gLtsP := toFW (@gLtsEq_gLts proc _ _ VCCS_gLtsEq)) (gLtsT := VCCS_gLtsEq)
+    (proc * MO (ExtAct TypeOfActions)) proc αᴛᴠᴄᴄꜱ αᴘᴠᴄᴄꜱ.
+Proof.
+  eapply FinitaryPreActActionForFW; try apply _.
+  intros η β β' nb. destruct nb.
+Defined.
+
 End VCCS_lts.
 
 Section VCCS_CoFiniteImage.

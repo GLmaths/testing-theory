@@ -106,6 +106,11 @@ Section eq_contextual.
           `{!gLtsObaFB Q A, !FiniteNonBlockingChain_LtsOba Q}
           `{!gLtsObaFB T A, !FiniteNonBlockingChain_LtsOba T}.
 
+  (* The label abstraction is assumed on [toFW(L)] itself. It can be obtained
+     from the one on [L] through [FinitaryPreActActionForFW]. *)
+  Context `{!FinitaryAbsAction (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}
+          `{!FinitaryAbsAction (Q * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}.
+
   (* ** The co_inductive_acc_set characterisation on toFW is equivalent to the inductive must preorder *)
   Theorem equivalence_co_inductive_acc_set_and_must_i (p : P) (q : Q) :
     p ⊑ₘᵤₛₜᵢ q <-> ({[ (p, ∅) ]} : gset (P * MO A)) ᶜᵒ≼ₐₛ ({[ (q, ∅) ]}  : gset (Q * MO A)).

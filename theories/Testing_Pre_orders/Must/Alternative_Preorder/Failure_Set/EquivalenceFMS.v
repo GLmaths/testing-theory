@@ -163,6 +163,11 @@ Section failure_set_preorder.
           `{!gLtsObaFB Q A, !FiniteNonBlockingChain_LtsOba Q}
           `{!gLtsObaFB T A, !FiniteNonBlockingChain_LtsOba T}.
 
+  (* The label abstraction is assumed on [toFW(L)] itself. It can be obtained
+     from the one on [L] through [FinitaryPreActActionForFW]. *)
+  Context `{!FinitaryAbsAction (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}
+          `{!FinitaryAbsAction (Q * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}.
+
   (*** *** The failure divergence refinement toFW(Lⁿ) is equivalent to the inductive must preorder *)
 
   Corollary equivalence_failure_set_and_must_i (p : P) (q : Q) :

@@ -95,15 +95,18 @@ Notation "p ≼ₐₛ q" := (bhv_pre p q) (at level 70).
 (* No need to define a Abstraction on toFW(L) if it is already define on L. *)
 From TestingTheory Require Import MultisetLTSConstruction ForwarderConstruction.
 
-#[global] Program Instance PreActActionForFW
+Program Definition PreActActionForFW
   `{H : ExtAction A, !AbsAction (gLtsP := gLtsP) (gLtsT := gLtsT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct)} {unique_nb : UniqueDual A}
+  (abs_nb : forall (η β β' : A), non_blocking η -> dual η β -> blocking β' ->
+      αᴘʀᴏ (αᴛᴇꜱᴛ β) = αᴘʀᴏ (αᴛᴇꜱᴛ β') -> αᴛᴇꜱᴛ β = αᴛᴇꜱᴛ β')
   `{@Prop_of_Inter P (MO A) A A fw_inter H _ H MbgLts} 
-  : AbsAction (gLtsT := gLtsT) (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ. (* (toFW gLtsP) *)
+  : AbsAction (gLtsT := gLtsT) (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ := (* (toFW gLtsP) *)
+  {| abstraction_test_spec := _; abstraction_prog_spec := _ |}.
 Next Obligation.
   intros. eapply abstraction_test_spec in H4;eauto.
 Qed.
 Next Obligation.
-  intros ? ? ? ? ? ? ? ? ? ? ? ? ? (p1, m1) β β' b b' eq mem.
+  intros ? ? ? ? ? ? ? ? ? ? ? ? ? ? (p1, m1) β β' b b' eq mem.
   assert (αᴛᴇꜱᴛ β ∈ ⌈ αᴛᴇꜱᴛ ⌉ coR (p1 ▷ m1)) as mem_h; eauto.
   destruct mem as (μ'' & mem & eq').
   destruct mem as (η''' & tr' & duo & b'').
@@ -124,16 +127,19 @@ Next Obligation.
         -- eapply lts_performs_spec2;eauto.
         -- exact duo.
         -- exact b''.
-      + rewrite<- eq'. admit.
+      + symmetry. eapply (abs_nb η''' μ'' β'); eauto. rewrite <- eq'. exact eq.
     * eapply blocking_action_in_ms in l as (eq'' & duo'' & nb''); eauto.
       subst. eapply unique_nb in duo ; subst. contradiction.
-Admitted.
+Qed.
 
-#[global] Program Instance FinitaryPreActActionForFW `{CC : Countable PreAct} 
+Program Definition FinitaryPreActActionForFW `{CC : Countable PreAct} 
   `{H : ExtAction A, !FinitaryAbsAction (gLtsP := gLtsP) (gLtsT := gLtsT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) } {unique_nb : UniqueDual A}
-  `{@Prop_of_Inter P (MO A) A A fw_inter H gLtsP H MbgLts} 
+  (abs_nb : forall (η β β' : A), non_blocking η -> dual η β -> blocking β' ->
+      αᴘʀᴏ (αᴛᴇꜱᴛ β) = αᴘʀᴏ (αᴛᴇꜱᴛ β') -> αᴛᴇꜱᴛ β = αᴛᴇꜱᴛ β')
+  `{@Prop_of_Inter P (MO A) A A fw_inter H gLtsP H MbgLts}
   : FinitaryAbsAction (gLtsP := (toFW gLtsP)) (gLtsT := gLtsT) (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ :=
-  {| coR_abs p := coR_abs p.1 ∪ dom (gmultiset_map (fun x => αᴘʀᴏ (αᴛᴇꜱᴛ (co x))) (MO_without_not_nb p.2));|}.
+  {| FinitaryAbsAction_Abs := PreActActionForFW abs_nb;
+     coR_abs p := coR_abs p.1 ∪ dom (gmultiset_map (fun x => αᴘʀᴏ (αᴛᴇꜱᴛ (co x))) (MO_without_not_nb p.2));|}.
 Next Obligation.
   intros.
   destruct p as (p, m).

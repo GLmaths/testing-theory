@@ -84,6 +84,11 @@ Section preorder.
   Context `{!Prop_of_Inter P (MO A) A A fw_inter} `{!Prop_of_Inter (P * MO A) T A A dual}
           `{!Prop_of_Inter Q (MO A) A A fw_inter} `{!Prop_of_Inter (Q * MO A) T A A dual}.
 
+  (* The label abstraction is assumed on [toFW(L)] itself. It can be obtained
+     from the one on [L] through [FinitaryPreActActionForFW]. *)
+  Context `{!FinitaryAbsAction (P * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}
+          `{!FinitaryAbsAction (Q * MO A) T αᴛᴇꜱᴛ αᴘʀᴏ}.
+
   Context `{!coFiniteImagegLts (P * MO A) A} `{!coFiniteImagegLts (Q * MO A) A}.
 
   (* ** The inductive characterisation on toFW is equivalent to the inductive must preorder *)

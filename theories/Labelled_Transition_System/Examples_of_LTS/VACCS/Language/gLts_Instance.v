@@ -2089,6 +2089,16 @@ Next Obligation.
     destruct b. exists a; eauto.
 Qed.
 
+(** The abstraction lifted to the forwarder [toFW(VACCS)]: the hypothesis of
+    [FinitaryPreActActionForFW] holds since [αᴘᴠᴀᴄᴄꜱ] is the identity. *)
+#[global] Instance FinitaryAbsVACCS_FW :
+  FinitaryAbsAction (gLtsP := toFW (@gLtsEq_gLts proc _ _ VACCS_gLtsEq)) (gLtsT := VACCS_gLtsEq)
+    (proc * MO (ExtAct TypeOfActions)) proc αᴛᴠᴀᴄᴄꜱ αᴘᴠᴀᴄᴄꜱ.
+Proof.
+  eapply FinitaryPreActActionForFW; try apply _.
+  intros η β β' _ _ _ eq. exact eq.
+Defined.
+
 End VACCS_lts.
 
 Section VACCS_CoFiniteImage.

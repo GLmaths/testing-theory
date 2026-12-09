@@ -1388,8 +1388,9 @@ Lemma soundness
   {_ : @Prop_of_Inter Q (MO A) A A fw_inter H _ H MbgLts}
   {_ : @Prop_of_Inter (Q * MO A) T A A dual H (inter_lts fw_inter) H _}
 
-  `{AbsPT : !AbsAction P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
-  `{AbsQT : !AbsAction Q T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
+  (* The label abstraction is assumed on [toFW(L)] itself; see [PreActActionForFW]. *)
+  `{AbsPT : !AbsAction (P * MO A) T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
+  `{AbsQT : !AbsAction (Q * MO A) T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct) }
 
   (p : P) (q : Q) : p ▷ ∅ ≼ₐₛ q ▷ ∅ -> p ⊑ₘᵤₛₜᵢ q.
 Proof.
