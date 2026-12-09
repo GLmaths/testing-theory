@@ -1214,7 +1214,7 @@ Proof.
 Qed.
 
 (** ** Completeness for forwarder LTS *)
-Lemma completeness_fw (p : P) (q : Q) : p ⊑ₘᵤₛₜᵢ q -> p ≼ₐₛ q.
+Proposition completeness_fw (p : P) (q : Q) : p ⊑ₘᵤₛₜᵢ q -> p ≼ₐₛ q.
 Proof.
   intros. split.
   - now apply completeness1.

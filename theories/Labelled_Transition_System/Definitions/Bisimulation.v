@@ -37,7 +37,7 @@ Class gLtsEq (P : Type) {A} `(H : !ExtAction A) := {
     eq_rel : P → P → Prop;
     eq_rel_eq : Equivalence eq_rel;
 
-    (** ********* The relation is a bissimulation *)
+    (** ********* The relation is a bisimulation *)
     eq_spec p q (𝜆 : Labels A) :
     (exists r, eq_rel p r /\ r ⟶{𝜆} q) 
       → (exists r, p ⟶{𝜆} r /\ eq_rel r q);

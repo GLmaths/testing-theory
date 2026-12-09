@@ -149,7 +149,7 @@ Proof.
     exists x. split; eauto. eapply coR_abs_spec2, hsubpt, coR_abs_spec1, memx.
 Qed.
 
-Theorem equivalence_bhv_acc_mst `{CC : Countable PreAct} `{
+Lemma equivalence_bhv_acc_mst `{CC : Countable PreAct} `{
   gLtsEqP : @gLtsEq P A H, !FiniteImagegLts P A,
   gLtsEqQ : @gLtsEq Q A H, !FiniteImagegLts Q A,
   FinAbsPT : !FinitaryAbsAction (gLtsT := gLtsT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct),
@@ -194,7 +194,7 @@ Section must_set_preorder.
   Context `{!gLtsObaFW P A} `{!gLtsObaFW Q A} `{!gLtsObaFB T A}.
 
   (** *** The must-set refinement on FWⁿ is equivalent to the extensional must preorder *)
-  Corollary equivalence_fw_must_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
+  Theorem equivalence_fw_must_set_and_must_e {bi : BarInduction} (p : P) (q : Q) :
     p ≾ₘₛ q <-> pre_extensional outcome p q.
   Proof.
     erewrite equivalence_fw_bhv_acc_ctx.

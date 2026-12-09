@@ -1271,7 +1271,7 @@ Proof.
 Qed.
 
 (** ** Soundness for sets *)
-Lemma soundnessx
+Proposition soundnessx
   (X : gset P) (Y : gset Q) :
   X ≼ₛₑₜ_ₐₛ Y  -> X ⊑ₛₑₜ_ₘᵤₛₜᵢ Y.
 Proof.

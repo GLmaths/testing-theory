@@ -594,7 +594,7 @@ Proof.
     rewrite equal_MO. eauto.
 Qed.
 
-(** ****** Our FW Equivalence ≐ is a bissimulation *)
+(** ****** Our FW Equivalence ≐ is a bisimulation *)
 
 #[global] Program Instance toFWEq 
   `{M : @gLtsObaFB P A H gLtsEqP gLtsObaP} {unique_nb : UniqueDual A} `{!FiniteNonBlockingChain_LtsOba P}

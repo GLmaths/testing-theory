@@ -146,7 +146,7 @@ Proof.
   eapply IHw. eapply terminate_preserved_by_lts_tau; eauto. reflexivity.
 Qed.
 
-(* *** Properties on convergence in an LTS with a Bissimulation*)
+(* *** Properties on convergence in an LTS with a Bisimulation*)
 
 Global Instance cnv_preserved_by_eq `{gLtsEq P A}: 
   Proper ((eq_rel) ==> (=) ==> (impl)) cnv.
