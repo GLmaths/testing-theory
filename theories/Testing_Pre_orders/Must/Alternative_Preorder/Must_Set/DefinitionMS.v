@@ -38,7 +38,7 @@ From TestingTheory Require Import ActTau gLts Bisimulation Lts_OBA Subset_Act We
 Definition MUST `{
   gLtsP : @gLts P A H, CC : Countable PreAct, !FinitaryAbsAction (gLtsT := gLtsEqT) P T (αᴛᴇꜱᴛ : A → FinA) (αᴘʀᴏ : FinA → PreAct)}
   (p : P) (G : gset PreAct) :=
-  forall p', p ⟹ p' -> exists β μ p0, ( αᴘʀᴏ ∘ αᴛᴇꜱᴛ ) β ∈ G /\ p' ⟹{μ} p0 /\ dual μ β /\ blocking β.
+  forall p', p ⟹ p' -> p' ↛ -> exists β μ p0, ( αᴘʀᴏ ∘ αᴛᴇꜱᴛ ) β ∈ G /\ p' ⟹{μ} p0 /\ dual μ β /\ blocking β.
 
 Definition MUST__s `{
   gLtsP : @gLts P A H, !FiniteImagegLts P A,
